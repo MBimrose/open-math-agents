@@ -31,7 +31,7 @@ open Finset
 
 /-! ## Counting a `q`-separated set of naturals below `T` -/
 
-lemma card_le_of_separated {T q : ℕ} (hq : 0 < q) {S : Finset ℕ}
+lemma cS {T q : ℕ} (hq : 0 < q) {S : Finset ℕ}
     (hS : ∀ t ∈ S, t < T) (hsep : ∀ t ∈ S, ∀ t' ∈ S, t < t' → q ≤ t' - t) :
     S.card ≤ T / q + 1 := by
   have hinj : Set.InjOn (fun t => t / q) (S : Set ℕ) := by
@@ -76,10 +76,10 @@ lemma card_le_of_separated {T q : ℕ} (hq : 0 < q) {S : Finset ℕ}
 
 /-- For a prime `p` not dividing `M`, the set of `t < T` with `p ^ 2 ∣ M * (t + 1) - 1 - i` has at
 most `T / p ^ 2 + 1` elements. -/
-lemma card_residue_le {T p M i : ℕ} (hp : p.Prime) (hMp : ¬ p ∣ M) (hiM : 1 + i < M) :
+lemma cR {T p M i : ℕ} (hp : p.Prime) (hMp : ¬ p ∣ M) (hiM : 1 + i < M) :
     ((Finset.range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)).card
       ≤ T / (p ^ 2) + 1 := by
-  refine card_le_of_separated (q := p ^ 2) (pow_pos hp.pos 2) (fun t ht => Finset.mem_range.mp (Finset.mem_filter.mp ht).1) ?_
+  refine cS (q := p ^ 2) (pow_pos hp.pos 2) (fun t ht => Finset.mem_range.mp (Finset.mem_filter.mp ht).1) ?_
   intro t ht t' ht' hlt
   obtain ⟨_, hdvd⟩ := Finset.mem_filter.mp ht
   obtain ⟨_, hdvd'⟩ := Finset.mem_filter.mp ht'
@@ -110,14 +110,14 @@ lemma card_residue_le {T p M i : ℕ} (hp : p.Prime) (hMp : ¬ p ∣ M) (hiM : 1
   exact Nat.le_of_dvd (by omega) hsq
 
 /-- The primes `p` with `B < p` and `p ≤ N` number at most `N`. -/
-lemma card_primes_le_sqrt {B N : ℕ} (hB : 1 ≤ B) :
+lemma cP {B N : ℕ} (hB : 1 ≤ B) :
     ((Finset.Ico (B + 1) (N + 1)).filter Nat.Prime).card ≤ N := by
   calc ((Finset.Ico (B + 1) (N + 1)).filter Nat.Prime).card
       ≤ (Finset.Ico (B + 1) (N + 1)).card := Finset.card_le_card (Finset.filter_subset _ _)
     _ = N + 1 - (B + 1) := Nat.card_Ico _ _
     _ ≤ N := by omega
 
-lemma sum_inv_sq_le_inv {B N : ℕ} (hB : 0 < B) :
+lemma sI {B N : ℕ} (hB : 0 < B) :
     (∑ i ∈ Finset.Ioc B N, ((i : ℚ) ^ 2)⁻¹) ≤ (B : ℚ)⁻¹ := by
   rcases Nat.lt_or_ge N B with h | h
   · rw [Finset.Ioc_eq_empty_of_le (le_of_lt h)]
@@ -128,7 +128,7 @@ lemma sum_inv_sq_le_inv {B N : ℕ} (hB : 0 < B) :
     linarith
 
 /-- The prime-restricted harmonic bound `∑_{B < p ≤ N} T / p ^ 2 ≤ T / B`. -/
-lemma sum_div_sq_le {B N T : ℕ} (hB : 0 < B) :
+lemma sD {B N T : ℕ} (hB : 0 < B) :
     (∑ p ∈ (Finset.Ioc B N).filter Nat.Prime, T / p ^ 2) ≤ T / B := by
   rw [Nat.le_div_iff_mul_le hB]
   have hcast : ((∑ p ∈ (Finset.Ioc B N).filter Nat.Prime, T / p ^ 2 : ℕ) : ℚ)
@@ -145,7 +145,7 @@ lemma sum_div_sq_le {B N T : ℕ} (hB : 0 < B) :
         ≤ ∑ i ∈ Finset.Ioc B N, ((i : ℚ) ^ 2)⁻¹ :=
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (by
         intro i _ _; positivity)
-    have h4 : (∑ i ∈ Finset.Ioc B N, ((i : ℚ) ^ 2)⁻¹) ≤ (B : ℚ)⁻¹ := sum_inv_sq_le_inv hB
+    have h4 : (∑ i ∈ Finset.Ioc B N, ((i : ℚ) ^ 2)⁻¹) ≤ (B : ℚ)⁻¹ := sI hB
     calc ((∑ p ∈ (Finset.Ioc B N).filter Nat.Prime, T / p ^ 2 : ℕ) : ℚ)
         ≤ ∑ p ∈ (Finset.Ioc B N).filter Nat.Prime, (T : ℚ) / (p : ℚ) ^ 2 := h1
       _ = (T : ℚ) * ∑ p ∈ (Finset.Ioc B N).filter Nat.Prime, ((p : ℚ) ^ 2)⁻¹ := h2
@@ -162,7 +162,7 @@ lemma sum_div_sq_le {B N T : ℕ} (hB : 0 < B) :
 
 /-- The prime-square pigeonhole bound: off a set `bad` of size at most
 `(k + 1) * (T / B + √(M T) + 1)`, no prime `p > B` has `p ^ 2 ∣ M * (t + 1) - 1 - i` for `i ≤ k`. -/
-lemma sieve_bound (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
+lemma sB (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
     (hsm : ∀ p : ℕ, p.Prime → p ∣ M → p ≤ B) :
     ∃ bad : Finset ℕ, bad.card ≤ (k + 1) * (T / B + Nat.sqrt (M * T) + 1) ∧
       ∀ t < T, ∀ i : ℕ, i ≤ k → ∀ p : ℕ, p.Prime → B < p →
@@ -171,7 +171,6 @@ lemma sieve_bound (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
   let P := (Finset.Ioc B N).filter Nat.Prime
   let bad := (Finset.range (k + 1)).biUnion (fun i => P.biUnion (fun p =>
     (Finset.range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)))
-  have hNle : N ≤ Nat.sqrt (M * T) := le_refl _
   have hB1 : 1 ≤ B := by omega
   have hPcard : P.card ≤ N := by
     have hconv : P = (Finset.Ico (B + 1) (N + 1)).filter Nat.Prime := by
@@ -181,7 +180,7 @@ lemma sieve_bound (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
       · intro hx; exact ⟨⟨by omega, by omega⟩, hx.2⟩
       · intro hx; exact ⟨⟨by omega, by omega⟩, hx.2⟩
     rw [hconv]
-    exact card_primes_le_sqrt hB1
+    exact cP hB1
   have hPprime : ∀ p ∈ P, p.Prime := by
     intro p hp; exact (Finset.mem_filter.mp hp).2
   have hPB : ∀ p ∈ P, B < p := by
@@ -205,12 +204,12 @@ lemma sieve_bound (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
           ((Finset.range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)).card
             ≤ T / p ^ 2 + 1 := by
         intro p hp
-        exact card_residue_le (hPprime p hp) (hMp p hp) (by omega)
+        exact cR (hPprime p hp) (hMp p hp) (by omega)
       calc (∑ p ∈ P, ((Finset.range T).filter (fun t => p ^ 2 ∣ M * (t + 1) - 1 - i)).card)
           ≤ ∑ p ∈ P, (T / p ^ 2 + 1) := Finset.sum_le_sum hterm
         _ = (∑ p ∈ P, T / p ^ 2) + P.card := by
             rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
-        _ ≤ T / B + N := Nat.add_le_add (sum_div_sq_le (by omega)) hPcard
+        _ ≤ T / B + N := Nat.add_le_add (sD (by omega)) hPcard
     calc bad.card ≤ ∑ i ∈ Finset.range (k + 1), (T / B + N) :=
           le_trans houter (Finset.sum_le_sum hinner)
       _ = (k + 1) * (T / B + N) := by simp
@@ -238,7 +237,7 @@ lemma sieve_bound (k B M T : ℕ) (hM : k + 1 < M) (hB : 2 ≤ B) (hkB : k < B)
 
 /-- The step, at the reduction's own type. -/
 theorem main : OMA.R_Erdos396_erdos_396_R4_H2_R5_H3_R1.H1 :=
-  fun k B M T hM hB hkB hsm => sieve_bound k B M T hM hB hkB hsm
+  fun k B M T hM hB hkB hsm => sB k B M T hM hB hkB hsm
 
 end OMA.R_Erdos396_erdos_396_R4_H2_R5_H3_R1_H1
 
