@@ -29,24 +29,20 @@ coordinate input they share is `exists_smul_of_det_zero`.
 open EuclideanGeometry
 open scoped Classical
 
+namespace D
 
-namespace Erdos101Det
+lemma f (i : Fin 2) : i = 0 ∨ i = 1 := by omega
 
-/-- Every index of `Fin 2` is the literal `0` or `1`. -/
-lemma fin_two_cases (i : Fin 2) : i = 0 ∨ i = 1 := by omega
-
-/-- Coordinate extensionality for `ℝ²`. -/
-lemma point_ext {u v : ℝ²} (h : ∀ i, u i = v i) : u = v :=
+lemma e {u v : ℝ²} (h : ∀ i, u i = v i) : u = v :=
   WithLp.ofLp_injective 2 (funext h)
 
-/-- In `ℝ²` a vector whose cross product with a nonzero `u` vanishes is a multiple of `u`. -/
-lemma exists_smul_of_det_zero {u w : ℝ²} (hu : u ≠ 0)
+lemma s {u w : ℝ²} (hu : u ≠ 0)
     (h : u 0 * w 1 - u 1 * w 0 = 0) : ∃ r : ℝ, w = r • u := by
   by_cases h0 : u 0 = 0
   · have hu1 : u 1 ≠ 0 := by
       intro h1
-      refine hu (point_ext fun i => ?_)
-      obtain rfl | rfl := fin_two_cases i
+      refine hu (e fun i => ?_)
+      obtain rfl | rfl := f i
       · simpa using h0
       · simpa using h1
     have hw0 : w 0 = 0 := by
@@ -56,26 +52,28 @@ lemma exists_smul_of_det_zero {u w : ℝ²} (hu : u ≠ 0)
         simpa using h''
       exact (mul_eq_zero.mp h').resolve_left hu1
     refine ⟨w 1 / u 1, ?_⟩
-    apply point_ext
+    apply e
     intro i
-    obtain rfl | rfl := fin_two_cases i
+    obtain rfl | rfl := f i
     · simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       simp [h0, hw0]
     · simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       field_simp
   · refine ⟨w 0 / u 0, ?_⟩
-    apply point_ext
+    apply e
     intro i
-    obtain rfl | rfl := fin_two_cases i
+    obtain rfl | rfl := f i
     · simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       field_simp
     · simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       field_simp
       linear_combination h
 
-/-- Three points of a collinear set have vanishing orientation determinant. -/
-lemma det_zero_of_collinear {A : Set ℝ²} (hA : Collinear ℝ A) {a b c : ℝ²}
-    (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A) :
+lemma d {A : Set ℝ²} (hA : Collinear ℝ A) {a b c : ℝ²}
+    (ha : a ∈ A) (hb : b ∈ A)
+
+
+    (hc : c ∈ A) :
     (b 0 - a 0) * (c 1 - a 1) - (b 1 - a 1) * (c 0 - a 0) = 0 := by
   obtain ⟨v, hv⟩ := (collinear_iff_of_mem (k := ℝ) (P := ℝ²) ha).1 hA
   obtain ⟨rb, hrb⟩ := hv b hb
@@ -85,15 +83,13 @@ lemma det_zero_of_collinear {A : Set ℝ²} (hA : Collinear ℝ A) {a b c : ℝ�
   simp only [hb', hc', Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- A finite point set all of whose triples have vanishing determinant is collinear. -/
-lemma collinear_of_forall_det_zero {G : Finset ℝ²}
+lemma c {G : Finset ℝ²}
     (h : ∀ a ∈ G, ∀ b ∈ G, ∀ c ∈ G,
       (b 0 - a 0) * (c 1 - a 1) - (b 1 - a 1) * (c 0 - a 0) = 0) :
     Collinear ℝ (G : Set ℝ²) := by
   rcases G.eq_empty_or_nonempty with hG | ⟨a, ha⟩
-  · have hempty : (G : Set ℝ²) = ∅ := by rw [hG]; simp
-    rw [hempty]
-    exact collinear_empty ℝ ℝ²
+  · rw [hG]
+    simpa using collinear_empty ℝ ℝ²
   · by_cases hex : ∃ b ∈ G, b ≠ a
     · obtain ⟨b, hb, hba⟩ := hex
       rw [collinear_iff_of_mem (k := ℝ) (P := ℝ²) (show a ∈ (G : Set ℝ²) from by simpa using ha)]
@@ -104,26 +100,24 @@ lemma collinear_of_forall_det_zero {G : Finset ℝ²}
       by_cases hpa : p = a
       · subst hpa
         exact ⟨0, by simp⟩
-      · obtain ⟨r, hr⟩ := exists_smul_of_det_zero hu (hcross p hp)
+      · obtain ⟨r, hr⟩ := s hu (hcross p hp)
         exact ⟨r, by rw [vadd_eq_add, ← hr, sub_add_cancel]⟩
-    · push Not at hex
+    · push_neg at hex
       refine Collinear.subset (fun p hp => ?_) (collinear_singleton ℝ a)
       exact Set.mem_singleton_iff.mpr (hex p hp)
 
-end Erdos101Det
+end D
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R16_H2_R3_H2_R1.H1 := by
   intro S
   constructor
-  · intro hnc G hG hcard hdet
-    have hcoll : Collinear ℝ ((G : Finset ℝ²) : Set ℝ²) := Erdos101Det.collinear_of_forall_det_zero hdet
-    refine hnc (G : Set ℝ²) (Finset.coe_subset.mpr hG) (Finset.finite_toSet G) ?_ hcoll
-    rw [Set.ncard_coe_finset, hcard]
-  · intro h5 A hA hAfin hAncard hcoll
-    obtain ⟨G, hG⟩ := Set.Finite.exists_finset_coe hAfin
-    have hsub : G ⊆ S := fun x hx => by
-      have hxA : x ∈ A := by rw [← hG]; exact hx
-      exact hA hxA
-    have hcard : G.card = 5 := by rw [← Set.ncard_coe_finset, hG]; exact hAncard
-    exact h5 G hsub hcard fun a ha b hb c hc =>
-      Erdos101Det.det_zero_of_collinear hcoll (hG ▸ ha) (hG ▸ hb) (hG ▸ hc)
+  · intro n G g k d
+    have l : Collinear ℝ ((G : Finset ℝ²) : Set ℝ²) := D.c d
+    refine n (G : Set ℝ²) (by simpa) G.finite_toSet ?_ l
+    simpa using k
+  · intro n A a f k l
+    obtain ⟨G, g⟩ := Set.Finite.exists_finset_coe f
+    have s : G ⊆ S := fun x hx => a (by rwa [← g])
+    have j : G.card = 5 := by rwa [← Set.ncard_coe_finset, g]
+    exact n G s j fun a ha b hb c hc =>
+      D.d l (g ▸ ha) (g ▸ hb) (g ▸ hc)
